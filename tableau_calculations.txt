@@ -1,0 +1,117 @@
+// ========== DATE CALCULATIONS ==========
+
+// Week Number
+DATEPART('week', [Date])
+
+// Month Name
+DATENAME('month', [Date])
+
+// Quarter
+DATEPART('quarter', [Date])
+
+// Year
+DATEPART('year', [Date])
+
+// Weekday
+DATENAME('weekday', [Date])
+
+// Is Weekend?
+DATEPART('weekday', [Date]) >= 6
+
+// ========== SALES METRICS ==========
+
+// Sales in Millions
+SUM([Weekly_Sales]) / 1000000
+
+// Sales Category
+IF SUM([Weekly_Sales]) < 500000 THEN "Very Low"
+ELSEIF SUM([Weekly_Sales]) < 1000000 THEN "Low"
+ELSEIF SUM([Weekly_Sales]) < 1500000 THEN "Medium"
+ELSEIF SUM([Weekly_Sales]) < 2000000 THEN "High"
+ELSE "Very High"
+END
+
+// Sales per Store
+SUM([Weekly_Sales]) / COUNTD([Store])
+
+// ========== HOLIDAY ANALYSIS ==========
+
+// Holiday Impact (as string)
+IF [Holiday_Flag] = 1 THEN "Holiday Week" ELSE "Regular Week" END
+
+// Holiday Sales Average
+{ FIXED [Holiday_Flag] : AVG([Weekly_Sales]) }
+
+// Sales Lift During Holidays
+(SUM(IF [Holiday_Flag] = 1 THEN [Weekly_Sales] END) - 
+ SUM(IF [Holiday_Flag] = 0 THEN [Weekly_Sales] END)) /
+SUM(IF [Holiday_Flag] = 0 THEN [Weekly_Sales] END)
+
+// ========== TEMPERATURE BUCKETS ==========
+
+// Temperature Category
+IF [Temperature] < 40 THEN "❄️ Cold (<40°F)"
+ELSEIF [Temperature] < 70 THEN "🌤️ Mild (40-70°F)"
+ELSE "☀️ Warm (>70°F)"
+END
+
+// Sales by Temperature Effect
+SUM([Weekly_Sales]) / { FIXED [Temperature Category] : AVG([Weekly_Sales]) }
+
+// ========== FUEL PRICE ANALYSIS ==========
+
+// Fuel Price Category
+IF [Fuel_Price] < 2.5 THEN "Low Fuel"
+ELSEIF [Fuel_Price] < 3.0 THEN "Medium Fuel"
+ELSEIF [Fuel_Price] < 3.5 THEN "High Fuel"
+ELSE "Very High Fuel"
+END
+
+// Fuel Impact Ratio
+SUM([Weekly_Sales]) / { FIXED [Fuel Price Category] : AVG([Weekly_Sales]) }
+
+// ========== STORE PERFORMANCE ==========
+
+// Store Rank
+RANK(SUM([Weekly_Sales]))
+
+// Store Performance vs Average
+(SUM([Weekly_Sales]) - { FIXED : AVG([Weekly_Sales]) }) / 
+{ FIXED : AVG([Weekly_Sales]) }
+
+// Top 10 Stores Flag
+IF [Store Rank] <= 10 THEN "Top 10" ELSE "Others" END
+
+// ========== MOVING CALCULATIONS ==========
+
+// 4-Week Moving Average
+WINDOW_AVG(SUM([Weekly_Sales]), -3, 0)
+
+// YoY Growth
+(SUM([Weekly_Sales]) - LOOKUP(SUM([Weekly_Sales]), -52)) / 
+LOOKUP(SUM([Weekly_Sales]), -52)
+
+// Running Total
+RUNNING_SUM(SUM([Weekly_Sales]))
+
+// ========== CORRELATION METRICS ==========
+
+// Sales to Temperature Ratio
+SUM([Weekly_Sales]) / AVG([Temperature])
+
+// Sales to Fuel Ratio
+SUM([Weekly_Sales]) / AVG([Fuel_Price])
+
+// ========== ALERTS ==========
+
+// Sales Alert (if below threshold)
+IF SUM([Weekly_Sales]) < { FIXED : AVG([Weekly_Sales]) * 0.7 } 
+THEN "⚠️ Below Target" 
+ELSE "✅ On Track" 
+END
+
+// Inventory Risk Flag
+IF [Holiday_Flag] = 1 AND [Sales Category] = "Very High" 
+THEN "🚨 Stockout Risk" 
+ELSE "Normal" 
+END

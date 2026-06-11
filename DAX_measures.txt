@@ -1,0 +1,163 @@
+/* ========== CORE MEASURES ========== */
+
+// Total Sales
+Total Sales = SUM(Walmart[Weekly_Sales])
+
+// Average Weekly Sales
+Avg Weekly Sales = AVERAGE(Walmart[Weekly_Sales])
+
+// Total Stores
+Total Stores = DISTINCTCOUNT(Walmart[Store])
+
+// Date Range - Min
+Min Date = MIN(Walmart[Date])
+
+// Date Range - Max
+Max Date = MAX(Walmart[Date])
+
+/* ========== INVENTORY METRICS ========== */
+
+// Inventory Turnover Ratio (Weekly)
+Inventory Turnover = 
+DIVIDE(
+    [Total Sales],
+    [Avg Weekly Sales],
+    0
+)
+
+// Stock to Sales Ratio
+Stock to Sales Ratio = 
+DIVIDE(
+    [Avg Weekly Sales],
+    [Total Sales],
+    0
+) * 100
+
+// Sales Volatility (Standard Deviation)
+Sales Volatility = 
+STDEVX.P(
+    VALUES(Walmart[Date]),
+    CALCULATE(SUM(Walmart[Weekly_Sales]))
+)
+
+/* ========== HOLIDAY ANALYSIS ========== */
+
+// Holiday Sales
+Holiday Sales = 
+CALCULATE(
+    [Total Sales],
+    Walmart[Holiday_Flag] = 1
+)
+
+// Non-Holiday Sales
+NonHoliday Sales = 
+CALCULATE(
+    [Total Sales],
+    Walmart[Holiday_Flag] = 0
+)
+
+// Holiday Lift Percentage
+Holiday Lift % = 
+VAR HolidayAvg = [Holiday Sales] / CALCULATE(COUNTROWS(Walmart), Walmart[Holiday_Flag] = 1)
+VAR RegularAvg = [NonHoliday Sales] / CALCULATE(COUNTROWS(Walmart), Walmart[Holiday_Flag] = 0)
+RETURN
+DIVIDE(HolidayAvg - RegularAvg, RegularAvg, 0)
+
+/* ========== YEAR OVER YEAR GROWTH ========== */
+
+// Previous Year Sales
+PY Sales = 
+CALCULATE(
+    [Total Sales],
+    SAMEPERIODLASTYEAR(Walmart[Date])
+)
+
+// YoY Growth %
+YoY Growth % = 
+DIVIDE(
+    [Total Sales] - [PY Sales],
+    [PY Sales],
+    0
+)
+
+/* ========== STORE PERFORMANCE ========== */
+
+// Sales per Store
+Sales per Store = 
+DIVIDE(
+    [Total Sales],
+    [Total Stores],
+    0
+)
+
+// Top Store Sales
+Top Store Sales = 
+MAXX(
+    VALUES(Walmart[Store]),
+    CALCULATE(SUM(Walmart[Weekly_Sales]))
+)
+
+// Store Performance vs Average
+Store vs Avg = 
+VAR StoreSales = SUM(Walmart[Weekly_Sales])
+VAR AvgStoreSales = [Sales per Store]
+RETURN
+DIVIDE(StoreSales - AvgStoreSales, AvgStoreSales, 0)
+
+/* ========== MACROECONOMIC IMPACT ========== */
+
+// Sales when Fuel Price > 3.50
+High Fuel Sales = 
+CALCULATE(
+    [Total Sales],
+    Walmart[Fuel_Price] > 3.50
+)
+
+// Low Fuel Sales
+Low Fuel Sales = 
+CALCULATE(
+    [Total Sales],
+    Walmart[Fuel_Price] <= 3.50
+)
+
+// Fuel Impact %
+Fuel Impact % = 
+DIVIDE(
+    [High Fuel Sales] - [Low Fuel Sales],
+    [Low Fuel Sales],
+    0
+)
+
+// Sales by Temperature Range
+Sales by Temp = 
+SWITCH(TRUE(),
+    SELECTEDVALUE(Walmart[Temperature]) < 40, "Cold Zone",
+    SELECTEDVALUE(Walmart[Temperature]) < 70, "Mild Zone",
+    "Warm Zone"
+)
+
+/* ========== TIME INTELLIGENCE ========== */
+
+// Running Total Sales
+Running Total = 
+CALCULATE(
+    [Total Sales],
+    FILTER(
+        ALLSELECTED(Walmart[Date]),
+        ISONORAFTER(Walmart[Date], MAX(Walmart[Date]), DESC)
+    )
+)
+
+// Moving Average (4 weeks)
+Moving Avg 4W = 
+CALCULATE(
+    [Total Sales],
+    DATESINPERIOD(Walmart[Date], LASTDATE(Walmart[Date]), -4, WEEK)
+) / 4
+
+// Sales Trend (Up/Down)
+Sales Trend = 
+VAR CurrentWeek = [Total Sales]
+VAR PreviousWeek = CALCULATE([Total Sales], PREVIOUSDAY(Walmart[Date]))
+RETURN
+IF(CurrentWeek > PreviousWeek, "↑ Increasing", "↓ Decreasing")
